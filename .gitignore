@@ -1,0 +1,14 @@
+node_modules/
+.next/
+.env*
+!.env.example
+*.db*
+*.sqlite*
+*.csv
+*.xlsx
+*.jpg
+*.png
+*.zip
+*.tsbuildinfo
+next-env.d.ts
+.vercel/

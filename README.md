@@ -1,0 +1,41 @@
+# Geo Tag App
+
+A Next.js dashboard for assigning physical verification cases to six employees and receiving GPS-tagged photos. This standalone edition uses independent credentials and a local SQLite database through libSQL. It ships with synthetic examples and no production data.
+
+## Run locally
+
+Install Node.js 24. From the project directory, run
+
+```sh
+npm ci
+npm run setup
+node -e "require('node:fs').writeFileSync('.env.local', 'ADMIN_PASSWORD='+require('node:crypto').randomBytes(32).toString('hex')+'\\n',{flag:'wx',mode:0o600})"
+npm run dev
+```
+
+Open [the admin login](http://localhost:3000/) and use the generated password from your private .env.local file. Keep this file out of Git. The app will refuse admin passwords shorter than 32 characters. Run setup once on a fresh database. By default it creates geo.db and evenly distributes 18 sample cases with dummy phone numbers. Do not send WhatsApp messages to test numbers.
+
+## Workflow
+
+1. In Employees, create a password for each ID from EMP1 to EMP6. Share each credential separately and privately. Reset removes the credential and existing sessions. Pause suspends access.
+2. Sign in at [the employee portal](http://localhost:3000/?employee). Search by reference, name or phone and filter by status and dates. The server scopes employee queries by assignment.
+3. Confirm consent before preparing a WhatsApp draft. The employee must send the message and record the result. Manual confirmation does not verify delivery. Links are bearer credentials and expire after seven days. Reassigning a pending record revokes its current link.
+4. Open the camera link on a device with HTTPS or localhost, allow camera and location, check the preview, then retake or submit. Both dashboards check for submission changes. Photo access requires a valid authorized session.
+
+## Optional private import
+
+For an empty database, use `npm run setup -- /absolute/private/records.json` instead of the demo setup. Keep imports outside this repository. Supply a JSON array of objects with a unique GSM reference, name, ten-digit Indian phone as a string, creation date and optional state and birth date. Example using dummy values
+
+```json
+[{"id":"GSM-TEST-001","name":"Example","phone":"0000000000","created":"2026-01-01","state":"Example","dob":"1990-01-01"}]
+```
+
+Setup shuffles the references before assigning one employee per case. This does not migrate an existing deployment or its assignment history.
+
+## Checks and deployment notes
+
+Run `npm run build` followed by `npm test`. Tests launch a temporary local server and database. They exercise permissions and upload handling without contacting WhatsApp or requesting real GPS data.
+
+For hosted use configure a durable database through DATABASE_URL and DATABASE_AUTH_TOKEN, set APP_ORIGIN to the canonical HTTPS origin without a trailing slash, and protect ADMIN_PASSWORD as a runtime secret. Pass database settings to the setup script through the shell environment. Local files are unsuitable for ephemeral servers. Production sessions require HTTPS. Never publish a database or credentials in Git.
+
+Review upload limits, private photo storage capacity, access logs, backups, data retention, rate limiting and location provider terms before processing real cases. BigDataCloud receives coordinates, OpenStreetMap receives tile requests and WhatsApp receives the message when the chat opens. Device-reported GPS is not proof of physical presence.
