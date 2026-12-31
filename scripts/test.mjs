@@ -7,11 +7,12 @@ import { randomUUID } from "node:crypto";
 const dir = mkdtempSync(join(tmpdir(), "geo-test-"));
 const env = {
   ...process.env,
+  VERCEL: "0",
+  DATABASE_AUTH_TOKEN: "",
   DATABASE_URL: "file:" + join(dir, "test.db"),
   ADMIN_PASSWORD: randomUUID(),
   NEXT_TELEMETRY_DISABLED: "1",
 };
-execFileSync(process.execPath, ["scripts/setup.mjs"], { env });
 const port = String(20000 + Math.floor(Math.random() * 20000));
 const child = spawn(
   process.execPath,
@@ -39,11 +40,21 @@ try {
       await new Promise((r) => setTimeout(r, 125));
     }
   }
+  // The sign-in page must work before the database has been provisioned.
+  await call("start", "", {}, 401);
+  await call("start", "geo_session=invalid", {}, 401);
+  const stale = "geo_session=" + randomUUID();
+  const unavailable = await call("start", stale, {}, 503);
+  assert.match(unavailable.error, /Workspace service unavailable/);
+  execFileSync(process.execPath, ["scripts/setup.mjs"], { env });
+  execFileSync(process.execPath, ["scripts/check-db.mjs"], { env });
+  await call("start", stale, {}, 401);
   await call("team", "", undefined, 401);
   const admin = await call("login", "", {
     id: "ADMIN",
     password: env.ADMIN_PASSWORD,
   });
+  assert.equal((await call("start", admin, {})).email, "ADMIN");
   const team = await call("team", admin);
   assert.deepEqual(
     team.map((x) => x.total),
@@ -54,6 +65,7 @@ try {
     id: "EMP1",
   });
   const worker = await call("login", "", { id: "EMP1", password: code });
+  assert.equal((await call("start", worker, {})).owner, "EMP1");
   await call("team", worker, undefined, 403);
   const list = await call("list&employee=EMP2", worker);
   assert.equal(list.count, 3);

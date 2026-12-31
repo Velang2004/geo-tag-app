@@ -39,3 +39,9 @@ Run `npm run build` followed by `npm test`. Tests launch a temporary local serve
 For hosted use configure a durable database through DATABASE_URL and DATABASE_AUTH_TOKEN, set APP_ORIGIN to the canonical HTTPS origin without a trailing slash, and protect ADMIN_PASSWORD as a runtime secret. Pass database settings to the setup script through the shell environment. Local files are unsuitable for ephemeral servers. Production sessions require HTTPS. Never publish a database or credentials in Git.
 
 Review upload limits, private photo storage capacity, access logs, backups, data retention, rate limiting and location provider terms before processing real cases. BigDataCloud receives coordinates, OpenStreetMap receives tile requests and WhatsApp receives the message when the chat opens. Device-reported GPS is not proof of physical presence.
+
+## Recovering from a workspace error
+
+1. Check Vercel runtime logs for the failing request. The API logs a limited failure category without request data. Check the production environment's DATABASE_URL and DATABASE_AUTH_TOKEN against the intended durable database.
+2. Run `npm run check:db` in a trusted shell with those variables set. This checks connectivity and selected columns without reading employee rows or testing writes. If the schema check fails, compare the database with schema.sql and back up existing data before applying reviewed migrations. Do not run the demo setup on an existing database.
+3. After correcting configuration, redeploy and verify signed-out startup returns 401 with a sign-in prompt. This path skips storage. Verify real database access separately with a test employee login, dashboard load, reload and sign-out.

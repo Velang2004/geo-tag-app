@@ -127,11 +127,12 @@ async function handle(r: Request) {
     }
     return reply({ status: "Completed", id: row.id });
   }
-  const session = await digest(
-    r.headers
-      .get("cookie")
-      ?.match(/(?:^|;\s*)geo_session=([a-f0-9-]{36})(?:;|$)/)?.[1] || "",
-  );
+  const sessionKey = r.headers
+    .get("cookie")
+    ?.match(/(?:^|;\s*)geo_session=([a-f0-9-]{36})(?:;|$)/)?.[1];
+  if (act === "start" && post && !sessionKey)
+    return fail("Sign in to continue.", 401);
+  const session = await digest(sessionKey || "");
   const cookie = (value: string) =>
     "geo_session=" +
     value +
@@ -610,9 +611,23 @@ async function handle(r: Request) {
 async function route(r: Request) {
   try {
     return await handle(r);
-  } catch {
+  } catch (error) {
+    // Do not log SQL, request bodies, cookies, or database URLs.
+    const message = error instanceof Error ? error.message : "";
+    const reason = /no such (table|column)/i.test(message)
+      ? "schema"
+      : /unauthorized|forbidden|401|403/i.test(message)
+        ? "database access"
+        : /DATABASE_URL/.test(message)
+          ? "database configuration"
+          : "service error";
+    const action = new URL(r.url).searchParams.get("a");
+    console.error("Geo Tag request failed", {
+      action: action === "start" || action === "login" ? action : "other",
+      reason,
+    });
     return fail(
-      "Could not finish the request. Check your connection and retry.",
+      "Workspace service unavailable. Retry shortly or contact your administrator.",
       503,
     );
   }

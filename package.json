@@ -10,6 +10,7 @@
     "build": "next build --webpack",
     "start": "next start",
     "setup": "node scripts/setup.mjs",
+    "check:db": "node scripts/check-db.mjs",
     "test": "node scripts/test.mjs"
   },
   "dependencies": {
