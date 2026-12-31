@@ -45,3 +45,9 @@ Review upload limits, private photo storage capacity, access logs, backups, data
 1. Check Vercel runtime logs for the failing request. The API logs a limited failure category without request data. Check the production environment's DATABASE_URL and DATABASE_AUTH_TOKEN against the intended durable database.
 2. Run `npm run check:db` in a trusted shell with those variables set. This checks connectivity and selected columns without reading employee rows or testing writes. If the schema check fails, compare the database with schema.sql and back up existing data before applying reviewed migrations. Do not run the demo setup on an existing database.
 3. After correcting configuration, redeploy and verify signed-out startup returns 401 with a sign-in prompt. This path skips storage. Verify real database access separately with a test employee login, dashboard load, reload and sign-out.
+
+## Render API with a Vercel frontend
+
+Deploy the Node web service from this repository in Singapore. Use the commands in render.yaml. The root page checks that the process is running. Before directing traffic, set DATABASE_URL, DATABASE_AUTH_TOKEN and ADMIN_PASSWORD as Render secrets. Use the existing remote database. Never run setup against it. Set APP_ORIGIN to https://geo-tag.vercel.app on Render. Keep RENDER_API_ORIGIN unset on Render.
+
+Verify /healthz returns HTTP 200 with ready true and check sign-in using a test account. On Vercel only, set RENDER_API_ORIGIN to the exact verified HTTPS service origin without a trailing slash. Rebuild Vercel. The frontend proxies /api and /healthz. Verify the employee dashboard and sign-out through Vercel. To roll back, restore the previous Vercel deployment.

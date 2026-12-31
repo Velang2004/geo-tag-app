@@ -2,8 +2,8 @@ import { createClient, type Client, type InStatement } from "@libsql/client";
 let client: Client;
 function connection() {
   const url = process.env.DATABASE_URL;
-  if (process.env.VERCEL === "1" && (!url || /^file:/i.test(url)))
-    throw Error("Remote DATABASE_URL required on Vercel");
+  if ((process.env.VERCEL === "1" || process.env.RENDER === "true") && (!url || /^file:/i.test(url)))
+    throw Error("Remote DATABASE_URL required on hosted deployments");
   if (!client)
     client = createClient({
       url: url || "file:geo.db",

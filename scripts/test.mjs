@@ -8,6 +8,7 @@ const dir = mkdtempSync(join(tmpdir(), "geo-test-"));
 const env = {
   ...process.env,
   VERCEL: "0",
+  RENDER: "false",
   DATABASE_AUTH_TOKEN: "",
   DATABASE_URL: "file:" + join(dir, "test.db"),
   ADMIN_PASSWORD: randomUUID(),
@@ -40,6 +41,7 @@ try {
       await new Promise((r) => setTimeout(r, 125));
     }
   }
+  assert.equal((await fetch(url + "/healthz")).status, 503);
   // The sign-in page must work before the database has been provisioned.
   await call("start", "", {}, 401);
   await call("start", "geo_session=invalid", {}, 401);
@@ -48,6 +50,7 @@ try {
   assert.match(unavailable.error, /Workspace service unavailable/);
   execFileSync(process.execPath, ["scripts/setup.mjs"], { env });
   execFileSync(process.execPath, ["scripts/check-db.mjs"], { env });
+  assert.equal((await fetch(url + "/healthz")).status, 200);
   await call("start", stale, {}, 401);
   await call("team", "", undefined, 401);
   const admin = await call("login", "", {
